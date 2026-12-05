@@ -4,7 +4,7 @@ const router = express.Router();
 
 const {
     getRepositoryArchitecture
-} = require("../controllers/architectureControllers");
+} = require("../controllers/architectureController");
 
 router.get("/:id", getRepositoryArchitecture);
 

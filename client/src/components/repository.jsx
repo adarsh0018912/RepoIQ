@@ -1,5 +1,4 @@
-
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   GitFork,
   Plus,
@@ -12,71 +11,44 @@ import {
   Code2,
   RefreshCw,
   Trash2,
-  ExternalLink,
   BookOpen,
   Sparkles,
-  X,
 } from "lucide-react";
 
-const initialRepositories = [
-  {
-    id: 1,
-    name: "AI-Code-Reviewer",
-    owner: "adarsh0018912",
-    description: "An AI-powered code review platform that analyzes code and suggests improvements.",
-    language: "JavaScript",
-    branch: "main",
-    status: "Analyzed",
-    updated: "2 days ago",
-    stars: 24,
-    visibility: "Public",
-  },
-  {
-    id: 2,
-    name: "Ecommerce-Platform",
-    owner: "adarsh0018912",
-    description: "A full-stack e-commerce application with authentication and product management.",
-    language: "TypeScript",
-    branch: "main",
-    status: "Processing",
-    updated: "Yesterday",
-    stars: 12,
-    visibility: "Private",
-  },
-  {
-    id: 3,
-    name: "Task-Management-App",
-    owner: "adarsh0018912",
-    description: "A task management application with team collaboration features.",
-    language: "JavaScript",
-    branch: "develop",
-    status: "Analyzed",
-    updated: "4 days ago",
-    stars: 8,
-    visibility: "Public",
-  },
-  {
-    id: 4,
-    name: "Weather-Dashboard",
-    owner: "adarsh0018912",
-    description: "A weather dashboard that displays forecasts using external APIs.",
-    language: "Python",
-    branch: "main",
-    status: "Failed",
-    updated: "1 week ago",
-    stars: 5,
-    visibility: "Public",
-  },
-];
+import {
+  getRepositories,
+  addRepository,
+  deleteRepository,
+} from "../services/repositoryService";
 
 const filters = ["All", "Analyzed", "Processing", "Failed"];
 
 function Repository() {
-  const [repositories, setRepositories] = useState(initialRepositories);
+  const [repositories, setRepositories] = useState([]);
   const [repoUrl, setRepoUrl] = useState("");
   const [search, setSearch] = useState("");
   const [activeFilter, setActiveFilter] = useState("All");
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [adding, setAdding] = useState(false);
+
+  // Fetch repositories from backend when component loads
+  useEffect(() => {
+    fetchRepositories();
+  }, []);
+
+  async function fetchRepositories() {
+    try {
+      setLoading(true);
+      const data = await getRepositories();
+      setRepositories(data);
+      setError("");
+    } catch (err) {
+      setError(err.message || "Failed to fetch repositories.");
+    } finally {
+      setLoading(false);
+    }
+  }
 
   const analyzed = repositories.filter(
     (repo) => repo.status === "Analyzed"
@@ -92,8 +64,8 @@ function Repository() {
 
   const filteredRepositories = repositories.filter((repo) => {
     const matchesSearch =
-      repo.name.toLowerCase().includes(search.toLowerCase()) ||
-      repo.description.toLowerCase().includes(search.toLowerCase());
+      (repo.name || "").toLowerCase().includes(search.toLowerCase()) ||
+      (repo.description || "").toLowerCase().includes(search.toLowerCase());
 
     const matchesFilter =
       activeFilter === "All" || repo.status === activeFilter;
@@ -101,26 +73,28 @@ function Repository() {
     return matchesSearch && matchesFilter;
   });
 
-  function handleAddRepository(event) {
+  // Add repository through backend API
+  async function handleAddRepository(event) {
     event.preventDefault();
 
     const url = repoUrl.trim();
 
-  const githubPattern =
-  /^https:\/\/github\.com\/[a-zA-Z0-9-]+\/[a-zA-Z0-9._-]+\/?$/;
+    const githubPattern =
+      /^https:\/\/github\.com\/[a-zA-Z0-9-]+\/[a-zA-Z0-9._-]+\/?$/;
 
     if (!githubPattern.test(url)) {
       setError("Enter a valid GitHub repository URL.");
       return;
     }
 
-   const parts = url.replace(/\/$/, "").split("/");
+    const parts = url.replace(/\/$/, "").split("/");
     const owner = parts[parts.length - 2];
-const name = parts[parts.length - 1].replace(/\.git$/, "");
+    const name = parts[parts.length - 1].replace(/\.git$/, "");
+
     const alreadyExists = repositories.some(
       (repo) =>
-        repo.owner.toLowerCase() === owner.toLowerCase() &&
-        repo.name.toLowerCase() === name.toLowerCase()
+        repo.owner?.toLowerCase() === owner.toLowerCase() &&
+        repo.name?.toLowerCase() === name.toLowerCase()
     );
 
     if (alreadyExists) {
@@ -128,40 +102,43 @@ const name = parts[parts.length - 1].replace(/\.git$/, "");
       return;
     }
 
-    const newRepository = {
-      id: Date.now(),
-      name,
-      owner,
-      description: "Repository added. Ready for codebase analysis.",
-      language: "Unknown",
-      branch: "main",
-      status: "Processing",
-      updated: "Just now",
-      stars: 0,
-      visibility: "Unknown",
-    };
+    try {
+      setAdding(true);
+      setError("");
 
-    setRepositories((previous) => [newRepository, ...previous]);
-    setRepoUrl("");
-    setError("");
-    setActiveFilter("All");
-    setSearch("");
+      await addRepository(url);
+
+      // Fetch updated repository list from MongoDB
+      await fetchRepositories();
+
+      setRepoUrl("");
+      setActiveFilter("All");
+      setSearch("");
+    } catch (err) {
+      setError(err.message || "Failed to add repository.");
+    } finally {
+      setAdding(false);
+    }
   }
 
+  // Re-analysis will be connected later
   function handleReanalyze(id) {
-    setRepositories((previous) =>
-      previous.map((repo) =>
-        repo.id === id
-          ? { ...repo, status: "Processing" }
-          : repo
-      )
-    );
+    setError("Re-analysis functionality will be connected later.");
   }
 
-  function handleDelete(id) {
-    setRepositories((previous) =>
-      previous.filter((repo) => repo.id !== id)
-    );
+  // Delete repository through backend API
+  async function handleDelete(id) {
+    try {
+      setError("");
+
+      await deleteRepository(id);
+
+      setRepositories((previous) =>
+        previous.filter((repo) => repo.id !== id && repo._id !== id)
+      );
+    } catch (err) {
+      setError(err.message || "Failed to delete repository.");
+    }
   }
 
   function getStatusIcon(status) {
@@ -191,6 +168,7 @@ const name = parts[parts.length - 1].replace(/\.git$/, "");
           <h1 className="text-2xl md:text-3xl font-semibold tracking-tight">
             Repositories
           </h1>
+
           <p className="text-sm text-zinc-500 mt-2">
             Connect, manage and analyze your GitHub codebases.
           </p>
@@ -277,10 +255,16 @@ const name = parts[parts.length - 1].replace(/\.git$/, "");
 
           <button
             type="submit"
-            className="flex items-center justify-center gap-2 bg-violet-600 hover:bg-violet-500 text-white rounded-lg px-5 py-3 text-sm font-medium transition"
+            disabled={adding}
+            className="flex items-center justify-center gap-2 bg-violet-600 hover:bg-violet-500 disabled:opacity-50 text-white rounded-lg px-5 py-3 text-sm font-medium transition"
           >
-            <Plus size={17} />
-            Add Repository
+            {adding ? (
+              <LoaderCircle size={17} className="animate-spin" />
+            ) : (
+              <Plus size={17} />
+            )}
+
+            {adding ? "Adding..." : "Add Repository"}
           </button>
         </form>
 
@@ -304,6 +288,7 @@ const name = parts[parts.length - 1].replace(/\.git$/, "");
           <h2 className="text-lg font-semibold">
             Your Repositories
           </h2>
+
           <p className="text-xs text-zinc-500 mt-1">
             Manage all your connected codebases.
           </p>
@@ -339,6 +324,7 @@ const name = parts[parts.length - 1].replace(/\.git$/, "");
             }`}
           >
             {filter}
+
             {filter === "All" && (
               <span className="ml-2">{repositories.length}</span>
             )}
@@ -347,12 +333,19 @@ const name = parts[parts.length - 1].replace(/\.git$/, "");
       </div>
 
       {/* Repository Cards */}
-      {filteredRepositories.length === 0 ? (
+      {loading ? (
+        <div className="flex items-center justify-center py-16 text-zinc-400 gap-3">
+          <LoaderCircle size={20} className="animate-spin" />
+          <p className="text-sm">Loading repositories...</p>
+        </div>
+      ) : filteredRepositories.length === 0 ? (
         <div className="border border-dashed border-zinc-800 rounded-xl py-16 text-center">
           <BookOpen size={30} className="mx-auto text-zinc-600 mb-3" />
+
           <h3 className="text-sm font-medium text-zinc-300">
             No repositories found
           </h3>
+
           <p className="text-xs text-zinc-500 mt-2">
             Try another search or change your filter.
           </p>
@@ -361,7 +354,7 @@ const name = parts[parts.length - 1].replace(/\.git$/, "");
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
           {filteredRepositories.map((repo) => (
             <div
-              key={repo.id}
+              key={repo._id || repo.id}
               className="border border-zinc-800 bg-[#111113] rounded-xl p-5 hover:border-zinc-700 transition"
             >
 
@@ -376,6 +369,7 @@ const name = parts[parts.length - 1].replace(/\.git$/, "");
                     <h3 className="font-medium text-sm truncate">
                       {repo.name}
                     </h3>
+
                     <p className="text-xs text-zinc-500 mt-1">
                       {repo.owner}
                     </p>
@@ -383,33 +377,35 @@ const name = parts[parts.length - 1].replace(/\.git$/, "");
                 </div>
 
                 <span
-                  className={`flex items-center gap-1.5 text-xs border rounded-full px-2.5 py-1 shrink-0 ${getStatusStyle(repo.status)}`}
+                  className={`flex items-center gap-1.5 text-xs border rounded-full px-2.5 py-1 shrink-0 ${getStatusStyle(repo.status || "Failed")}`}
                 >
-                  {getStatusIcon(repo.status)}
-                  {repo.status}
+                  {getStatusIcon(repo.status || "Failed")}
+                  {repo.status || "Unknown"}
                 </span>
 
               </div>
 
               <p className="text-sm text-zinc-400 leading-6 mt-4 min-h-12">
-                {repo.description}
+                {repo.description || "No repository description available."}
               </p>
 
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-zinc-500 mt-4">
 
                 <span className="flex items-center gap-1.5">
                   <Code2 size={14} />
-                  {repo.language}
+                  {repo.language || "Unknown"}
                 </span>
 
                 <span className="flex items-center gap-1.5">
                   <GitBranch size={14} />
-                  {repo.branch}
+                  {repo.defaultBranch || repo.branch || "main"}
                 </span>
 
                 <span className="flex items-center gap-1.5">
                   <Clock3 size={14} />
-                  {repo.updated}
+                  {repo.createdAt
+                    ? new Date(repo.createdAt).toLocaleDateString()
+                    : repo.updated || "Unknown"}
                 </span>
 
               </div>
@@ -417,13 +413,13 @@ const name = parts[parts.length - 1].replace(/\.git$/, "");
               <div className="border-t border-zinc-800 mt-5 pt-4 flex items-center justify-between gap-3">
 
                 <span className="text-xs text-zinc-500">
-                  {repo.visibility} · {repo.stars} stars
+                  {repo.isPrivate ? "Private" : "Public"} · {repo.stars || 0} stars
                 </span>
 
                 <div className="flex items-center gap-2">
 
                   <button
-                    onClick={() => handleReanalyze(repo.id)}
+                    onClick={() => handleReanalyze(repo._id || repo.id)}
                     title="Re-analyze repository"
                     className="p-2 rounded-lg border border-zinc-800 text-zinc-400 hover:text-violet-400 hover:border-violet-500/40 transition"
                   >
@@ -431,7 +427,7 @@ const name = parts[parts.length - 1].replace(/\.git$/, "");
                   </button>
 
                   <button
-                    onClick={() => handleDelete(repo.id)}
+                    onClick={() => handleDelete(repo._id || repo.id)}
                     title="Remove repository"
                     className="p-2 rounded-lg border border-zinc-800 text-zinc-400 hover:text-red-400 hover:border-red-500/40 transition"
                   >
@@ -448,7 +444,7 @@ const name = parts[parts.length - 1].replace(/\.git$/, "");
       )}
 
       <p className="text-xs text-zinc-600 text-center mt-8">
-        Demo mode · Repository data is currently stored in React state only.
+        Repository data is fetched from your backend and stored in MongoDB.
       </p>
 
     </div>

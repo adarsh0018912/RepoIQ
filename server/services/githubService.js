@@ -3,12 +3,18 @@ const BASE_URL = "https://api.github.com";
 
 // Common GitHub API request handler
 const githubRequest = async (endpoint) => {
+    const headers = {
+        Accept: "application/vnd.github+json",
+        "User-Agent": "RepoIQ",
+        "X-GitHub-Api-Version": "2022-11-28"
+    };
+
+    if (process.env.GITHUB_TOKEN) {
+        headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
+    }
+
     const response = await fetch(`${BASE_URL}${endpoint}`, {
-        headers: {
-            Accept: "application/vnd.github+json",
-            "User-Agent": "RepoIQ",
-            "X-GitHub-Api-Version": "2022-11-28"
-        }
+        headers
     });
 
     if (!response.ok) {
@@ -46,7 +52,12 @@ const getCommits = async (owner, repo) => {
         `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/commits?per_page=20`
     );
 };
-
+// 2.1 Fetch detailed information about a commit
+const getCommitDetails = async (owner, repo, commitSha) => {
+    return await githubRequest(
+        `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/commits/${encodeURIComponent(commitSha)}`
+    );
+};
 // 3. Fetch repository file tree
 const getFileTree = async (owner, repo, branch) => {
     const tree = await githubRequest(
@@ -99,6 +110,8 @@ const getFileContent = async (owner, repo, path, branch) => {
 module.exports = {
     getBranches,
     getCommits,
+        getCommitDetails,
+
     getFileTree,
     getFileContent
 };

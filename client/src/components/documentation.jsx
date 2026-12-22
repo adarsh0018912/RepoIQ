@@ -18,11 +18,13 @@ import {
 } from "lucide-react";
 
 import { getRepositories } from "../services/repositoryService";
+
 import {
     getDocuments,
     createDocument,
     updateDocument,
-    deleteDocument
+    deleteDocument,
+    generateAIDocumentation
 } from "../services/documentationService";
 
 const categories = [
@@ -45,7 +47,9 @@ function Documentation() {
 
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
+    const [generating, setGenerating] = useState(false);
     const [error, setError] = useState("");
+    const [success, setSuccess] = useState("");
 
     const [showEditor, setShowEditor] = useState(false);
     const [editingId, setEditingId] = useState(null);
@@ -70,6 +74,7 @@ function Documentation() {
         }
     }, [selectedRepository]);
 
+    // Fetch repositories
     const fetchRepositories = async () => {
         try {
             setLoading(true);
@@ -89,6 +94,7 @@ function Documentation() {
         }
     };
 
+    // Fetch documentation
     const fetchDocuments = async (repositoryId) => {
         try {
             setLoading(true);
@@ -118,6 +124,7 @@ function Documentation() {
         }
     };
 
+    // Open create editor
     const openCreateEditor = () => {
         setEditingId(null);
 
@@ -130,6 +137,7 @@ function Documentation() {
         setShowEditor(true);
     };
 
+    // Open edit editor
     const openEditEditor = () => {
         if (!activeDocument) return;
 
@@ -144,6 +152,7 @@ function Documentation() {
         setShowEditor(true);
     };
 
+    // Save documentation
     const handleSave = async (event) => {
         event.preventDefault();
 
@@ -155,6 +164,7 @@ function Documentation() {
         try {
             setSaving(true);
             setError("");
+            setSuccess("");
 
             if (editingId) {
                 await updateDocument(
@@ -170,7 +180,14 @@ function Documentation() {
             }
 
             setShowEditor(false);
+
             await fetchDocuments(selectedRepository);
+
+            setSuccess(
+                editingId
+                    ? "Documentation updated successfully."
+                    : "Documentation created successfully."
+            );
         } catch (err) {
             setError(err.message || "Failed to save document");
         } finally {
@@ -178,6 +195,47 @@ function Documentation() {
         }
     };
 
+    // Generate documentation using AI
+    const handleGenerateAI = async () => {
+        if (!selectedRepository) {
+            setError("Please select a repository first.");
+            return;
+        }
+
+        try {
+            setGenerating(true);
+            setError("");
+            setSuccess("");
+
+            const generatedDocument = await generateAIDocumentation(
+                selectedRepository
+            );
+
+            // Refresh documentation list
+            const updatedDocuments = await getDocuments(
+                selectedRepository
+            );
+
+            setDocuments(updatedDocuments);
+
+            // Open newly generated document
+            const newDocument = updatedDocuments.find(
+                (doc) => doc._id === generatedDocument._id
+            );
+
+            setActiveDocument(newDocument || generatedDocument);
+
+            setSuccess("AI documentation generated successfully.");
+        } catch (err) {
+            setError(
+                err.message || "Failed to generate AI documentation"
+            );
+        } finally {
+            setGenerating(false);
+        }
+    };
+
+    // Delete documentation
     const handleDelete = async () => {
         if (!activeDocument || !selectedRepository) return;
 
@@ -189,6 +247,7 @@ function Documentation() {
 
         try {
             setError("");
+            setSuccess("");
 
             await deleteDocument(
                 selectedRepository,
@@ -196,11 +255,14 @@ function Documentation() {
             );
 
             await fetchDocuments(selectedRepository);
+
+            setSuccess("Documentation deleted successfully.");
         } catch (err) {
             setError(err.message || "Failed to delete document");
         }
     };
 
+    // Copy documentation
     const handleCopy = async () => {
         if (!activeDocument) return;
 
@@ -208,11 +270,14 @@ function Documentation() {
             await navigator.clipboard.writeText(
                 activeDocument.content
             );
+
+            setSuccess("Documentation copied to clipboard.");
         } catch {
             setError("Unable to copy document.");
         }
     };
 
+    // Download documentation
     const handleDownload = () => {
         if (!activeDocument) return;
 
@@ -234,6 +299,7 @@ function Documentation() {
         URL.revokeObjectURL(url);
     };
 
+    // Filter documents
     const filteredDocuments = documents.filter((doc) => {
         const matchesCategory =
             activeCategory === "All Documents" ||
@@ -254,6 +320,7 @@ function Documentation() {
 
             {/* Header */}
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8">
+
                 <div>
                     <h1 className="text-2xl md:text-3xl font-semibold tracking-tight">
                         Documentation
@@ -264,14 +331,30 @@ function Documentation() {
                     </p>
                 </div>
 
-                <button
-                    onClick={openCreateEditor}
-                    disabled={!selectedRepository}
-                    className="flex items-center justify-center gap-2 bg-violet-600 hover:bg-violet-500 disabled:opacity-50 text-white rounded-lg px-5 py-3 text-sm font-medium transition"
-                >
-                    <Plus size={17} />
-                    Create Documentation
-                </button>
+                <div className="flex flex-col sm:flex-row gap-3">
+
+                    <button
+                        onClick={handleGenerateAI}
+                        disabled={!selectedRepository || generating}
+                        className="flex items-center justify-center gap-2 border border-violet-500/40 bg-violet-500/10 hover:bg-violet-500/20 disabled:opacity-50 text-violet-300 rounded-lg px-5 py-3 text-sm font-medium transition"
+                    >
+                        <Sparkles size={17} />
+
+                        {generating
+                            ? "Generating..."
+                            : "Generate with AI"}
+                    </button>
+
+                    <button
+                        onClick={openCreateEditor}
+                        disabled={!selectedRepository}
+                        className="flex items-center justify-center gap-2 bg-violet-600 hover:bg-violet-500 disabled:opacity-50 text-white rounded-lg px-5 py-3 text-sm font-medium transition"
+                    >
+                        <Plus size={17} />
+                        Create Documentation
+                    </button>
+
+                </div>
             </div>
 
             {/* Error */}
@@ -281,9 +364,18 @@ function Documentation() {
                 </div>
             )}
 
+            {/* Success */}
+            {success && (
+                <div className="mb-5 rounded-lg border border-emerald-500/20 bg-emerald-500/10 p-4 text-sm text-emerald-400">
+                    {success}
+                </div>
+            )}
+
             {/* Repository selection */}
             <div className="border border-zinc-800 bg-[#111113] rounded-xl p-5 mb-6">
+
                 <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+
                     <div className="flex items-center gap-2 text-sm text-zinc-400">
                         <FolderGit2 size={18} />
                         Select Repository
@@ -305,6 +397,7 @@ function Documentation() {
                             </option>
                         ))}
                     </select>
+
                 </div>
             </div>
 
@@ -316,9 +409,11 @@ function Documentation() {
                         <p className="text-sm text-zinc-500">Total Documents</p>
                         <FileText size={19} className="text-violet-400" />
                     </div>
+
                     <h2 className="text-2xl font-semibold mt-4">
                         {documents.length}
                     </h2>
+
                     <p className="text-xs text-zinc-500 mt-2">
                         In selected repository
                     </p>
@@ -329,9 +424,11 @@ function Documentation() {
                         <p className="text-sm text-zinc-500">README</p>
                         <CheckCircle2 size={19} className="text-emerald-400" />
                     </div>
+
                     <h2 className="text-2xl font-semibold mt-4">
                         {documents.filter(doc => doc.type === "README").length}
                     </h2>
+
                     <p className="text-xs text-zinc-500 mt-2">
                         README documents
                     </p>
@@ -342,9 +439,11 @@ function Documentation() {
                         <p className="text-sm text-zinc-500">Other Documents</p>
                         <Pencil size={19} className="text-amber-400" />
                     </div>
+
                     <h2 className="text-2xl font-semibold mt-4">
                         {documents.filter(doc => doc.type !== "README").length}
                     </h2>
+
                     <p className="text-xs text-zinc-500 mt-2">
                         Documentation files
                     </p>
@@ -355,15 +454,21 @@ function Documentation() {
                         <p className="text-sm text-zinc-500">Last Updated</p>
                         <Clock3 size={19} className="text-blue-400" />
                     </div>
+
                     <h2 className="text-lg font-semibold mt-4">
                         {documents.length
-                            ? new Date(documents[0].updatedAt || documents[0].createdAt).toLocaleDateString()
+                            ? new Date(
+                                documents[0].updatedAt ||
+                                documents[0].createdAt
+                            ).toLocaleDateString()
                             : "No updates"}
                     </h2>
+
                     <p className="text-xs text-zinc-500 mt-2">
                         Latest document
                     </p>
                 </div>
+
             </div>
 
             {/* Document editor */}
@@ -371,8 +476,11 @@ function Documentation() {
                 <div className="border border-violet-500/30 bg-[#111113] rounded-xl p-5 md:p-6 mb-6">
 
                     <div className="flex items-center justify-between mb-5">
+
                         <h2 className="font-semibold">
-                            {editingId ? "Edit Documentation" : "Create Documentation"}
+                            {editingId
+                                ? "Edit Documentation"
+                                : "Create Documentation"}
                         </h2>
 
                         <button
@@ -381,6 +489,7 @@ function Documentation() {
                         >
                             <X size={20} />
                         </button>
+
                     </div>
 
                     <form onSubmit={handleSave} className="space-y-4">
@@ -425,6 +534,7 @@ function Documentation() {
                         />
 
                         <div className="flex justify-end gap-3">
+
                             <button
                                 type="button"
                                 onClick={() => setShowEditor(false)}
@@ -441,6 +551,7 @@ function Documentation() {
                                 <Save size={16} />
                                 {saving ? "Saving..." : "Save Document"}
                             </button>
+
                         </div>
                     </form>
                 </div>
@@ -450,7 +561,11 @@ function Documentation() {
             {!loading && !repositories.length ? (
                 <div className="border border-zinc-800 bg-[#111113] rounded-xl p-10 text-center">
                     <FolderGit2 size={35} className="mx-auto text-zinc-500 mb-4" />
-                    <h2 className="font-semibold">No repositories found</h2>
+
+                    <h2 className="font-semibold">
+                        No repositories found
+                    </h2>
+
                     <p className="text-sm text-zinc-500 mt-2">
                         Add a GitHub repository first to manage its documentation.
                     </p>
@@ -470,6 +585,7 @@ function Documentation() {
                         </h2>
 
                         <div className="relative mb-5">
+
                             <Search
                                 size={16}
                                 className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500"
@@ -482,6 +598,7 @@ function Documentation() {
                                 placeholder="Search documents..."
                                 className="w-full bg-[#09090b] border border-zinc-800 rounded-lg pl-9 pr-3 py-2.5 text-sm outline-none focus:border-violet-500"
                             />
+
                         </div>
 
                         <p className="text-xs text-zinc-500 uppercase tracking-wider mb-3">
@@ -489,6 +606,7 @@ function Documentation() {
                         </p>
 
                         <div className="space-y-1 mb-6">
+
                             {categories.map((category) => (
                                 <button
                                     key={category}
@@ -503,14 +621,17 @@ function Documentation() {
                                     <ChevronRight size={15} />
                                 </button>
                             ))}
+
                         </div>
 
                         <div className="border-t border-zinc-800 pt-5">
+
                             <p className="text-xs text-zinc-500 uppercase tracking-wider mb-3">
                                 Documents
                             </p>
 
                             <div className="space-y-2">
+
                                 {filteredDocuments.map((doc) => (
                                     <button
                                         key={doc._id}
@@ -522,11 +643,16 @@ function Documentation() {
                                         }`}
                                     >
                                         <div className="flex items-center gap-2">
-                                            <FileText size={16} className="text-violet-400 shrink-0" />
+
+                                            <FileText
+                                                size={16}
+                                                className="text-violet-400 shrink-0"
+                                            />
 
                                             <span className="text-sm truncate">
                                                 {doc.title}
                                             </span>
+
                                         </div>
 
                                         <p className="text-xs text-zinc-500 mt-2 ml-6">
@@ -540,6 +666,7 @@ function Documentation() {
                                         No documents found.
                                     </p>
                                 )}
+
                             </div>
                         </div>
                     </div>
@@ -553,11 +680,16 @@ function Documentation() {
 
                                     <div>
                                         <div className="flex items-center gap-2">
-                                            <FileText size={18} className="text-violet-400" />
+
+                                            <FileText
+                                                size={18}
+                                                className="text-violet-400"
+                                            />
 
                                             <h2 className="font-semibold text-sm">
                                                 {activeDocument.title}
                                             </h2>
+
                                         </div>
 
                                         <p className="text-xs text-zinc-500 mt-2">
@@ -566,6 +698,7 @@ function Documentation() {
                                     </div>
 
                                     <div className="flex items-center gap-2">
+
                                         <button
                                             onClick={handleCopy}
                                             className="p-2 rounded-lg border border-zinc-800 text-zinc-400 hover:text-white transition"
@@ -597,6 +730,7 @@ function Documentation() {
                                         >
                                             <Trash2 size={16} />
                                         </button>
+
                                     </div>
                                 </div>
 
@@ -608,7 +742,11 @@ function Documentation() {
                             </>
                         ) : (
                             <div className="flex min-h-[350px] flex-col items-center justify-center text-center">
-                                <FileText size={35} className="text-zinc-600 mb-4" />
+
+                                <FileText
+                                    size={35}
+                                    className="text-zinc-600 mb-4"
+                                />
 
                                 <h2 className="font-semibold">
                                     No document selected
@@ -629,11 +767,46 @@ function Documentation() {
                                         Create Document
                                     </button>
                                 )}
+
                             </div>
                         )}
+
                     </div>
                 </div>
             )}
+
+            {/* AI generation overlay */}
+            {generating && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-5">
+                    <div className="w-full max-w-sm rounded-2xl border border-violet-500/30 bg-[#111113] p-8 text-center">
+
+                        <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-violet-500/10">
+                            <Sparkles
+                                size={28}
+                                className="text-violet-400 animate-pulse"
+                            />
+                        </div>
+
+                        <h2 className="text-lg font-semibold">
+                            Analyzing Repository
+                        </h2>
+
+                        <p className="mt-2 text-sm text-zinc-400">
+                            Gemini is analyzing your source files and generating technical documentation.
+                        </p>
+
+                        <div className="mt-6 h-1.5 overflow-hidden rounded-full bg-zinc-800">
+                            <div className="h-full w-1/2 rounded-full bg-violet-500 animate-pulse" />
+                        </div>
+
+                        <p className="mt-4 text-xs text-zinc-500">
+                            This may take a little while. Please don't close this page.
+                        </p>
+
+                    </div>
+                </div>
+            )}
+
         </div>
     );
 }

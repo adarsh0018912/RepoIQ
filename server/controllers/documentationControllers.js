@@ -119,10 +119,40 @@ const deleteDocumentation = async (req, res) => {
     }
 };
 
+const generateAIDocumentation = async (req, res) => {
+    try {
+        const repository = await repositoryService.getRepositoryById(
+            req.params.id
+        );
+
+        const aiDocumentationService = require("../services/aiDocumentationService");
+
+        const result =
+            await aiDocumentationService.generateAndSaveDocumentation(
+                repository
+            );
+
+        res.status(201).json({
+            success: true,
+            message: "AI documentation generated successfully",
+            data: result.document,
+            analyzedFiles: result.analyzedFiles,
+            sourceCommit: result.sourceCommit
+        });
+
+    } catch (error) {
+        res.status(error.statusCode || 500).json({
+            success: false,
+            message: error.message
+        });
+    }
+};
+
 module.exports = {
     createDocumentation,
     getDocumentation,
     getDocumentationById,
     updateDocumentation,
-    deleteDocumentation
+    deleteDocumentation,
+     generateAIDocumentation
 };

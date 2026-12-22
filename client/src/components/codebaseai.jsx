@@ -1,5 +1,4 @@
-
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Brain,
   Send,
@@ -8,12 +7,22 @@ import {
   Network,
   FileText,
   Plus,
+  Loader2,
+  AlertCircle,
+  FolderGit2,
 } from "lucide-react";
 
+import { getRepositories } from "../services/repositoryService";
+import { askRepositoryQuestion } from "../services/codebaseAIService";
+
 function CodebaseAI() {
-  const [repository, setRepository] = useState("AI-Code-Reviewer");
+  const [repositories, setRepositories] = useState([]);
+  const [repositoryId, setRepositoryId] = useState("");
   const [message, setMessage] = useState("");
   const [messages, setMessages] = useState([]);
+  const [loadingRepositories, setLoadingRepositories] = useState(true);
+  const [loadingAnswer, setLoadingAnswer] = useState(false);
+  const [error, setError] = useState("");
 
   const suggestions = [
     "Explain this project",
@@ -23,27 +32,94 @@ function CodebaseAI() {
     "How do I run this project?",
   ];
 
-  const questionCount = messages.length;
+  // Fetch repositories from MongoDB
+  useEffect(() => {
+    const fetchRepositories = async () => {
+      try {
+        setLoadingRepositories(true);
+        setError("");
 
-  const handleSend = () => {
-    if (!message.trim() || questionCount >= 5) return;
+        const data = await getRepositories();
 
-    setMessages((prev) => [
-      ...prev,
-      { role: "user", content: message.trim() },
-    ]);
+        setRepositories(data);
 
-    setMessage("");
-  };
+        if (data.length > 0) {
+          setRepositoryId(data[0]._id);
+        }
+      } catch (err) {
+        setError(err.message || "Failed to load repositories");
+      } finally {
+        setLoadingRepositories(false);
+      }
+    };
 
+    fetchRepositories();
+  }, []);
+
+  const selectedRepository = repositories.find(
+    (repo) => repo._id === repositoryId
+  );
+
+  // Start a new conversation
   const handleNewChat = () => {
     setMessages([]);
     setMessage("");
+    setError("");
   };
 
+  // Change selected repository
   const handleRepositoryChange = (e) => {
-    setRepository(e.target.value);
+    setRepositoryId(e.target.value);
     handleNewChat();
+  };
+
+  // Send question to backend
+  const handleSend = async () => {
+    if (!message.trim() || !repositoryId || loadingAnswer) return;
+
+    const question = message.trim();
+
+    const history = messages.flatMap((msg) => {
+      if (msg.role === "user") {
+        return [{ role: "user", content: msg.content }];
+      }
+
+      if (msg.role === "assistant") {
+        return [{ role: "model", content: msg.content }];
+      }
+
+      return [];
+    });
+
+    setMessages((prev) => [
+      ...prev,
+      { role: "user", content: question },
+    ]);
+
+    setMessage("");
+    setError("");
+    setLoadingAnswer(true);
+
+    try {
+      const result = await askRepositoryQuestion(
+        repositoryId,
+        question,
+        history
+      );
+
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: "assistant",
+          content: result.answer,
+          sources: result.sources || [],
+        },
+      ]);
+    } catch (err) {
+      setError(err.message || "Failed to generate answer");
+    } finally {
+      setLoadingAnswer(false);
+    }
   };
 
   return (
@@ -59,14 +135,22 @@ function CodebaseAI() {
         </div>
 
         <select
-          value={repository}
+          value={repositoryId}
           onChange={handleRepositoryChange}
+          disabled={loadingRepositories || repositories.length === 0}
           className="bg-[#111113] border border-zinc-800 rounded-lg px-4 py-3 text-sm outline-none"
         >
-          <option>AI-Code-Reviewer</option>
-          <option>Ecommerce-Platform</option>
-          <option>Task-Management-App</option>
-          <option>Weather-Dashboard</option>
+          {loadingRepositories ? (
+            <option value="">Loading repositories...</option>
+          ) : repositories.length === 0 ? (
+            <option value="">No repositories available</option>
+          ) : (
+            repositories.map((repo) => (
+              <option key={repo._id} value={repo._id}>
+                {repo.fullName || repo.name}
+              </option>
+            ))
+          )}
         </select>
       </div>
 
@@ -83,17 +167,17 @@ function CodebaseAI() {
             <div>
               <h2 className="text-sm font-semibold">RepoIQ Assistant</h2>
               <p className="text-xs text-zinc-500">
-                Analyzing: {repository}
+                Analyzing: {selectedRepository?.fullName || "No repository selected"}
               </p>
               <p className="text-xs text-violet-400 mt-1">
-                {questionCount}/5 questions used
+                Ask unlimited questions about your repository.
               </p>
             </div>
           </div>
 
           <button
             onClick={handleNewChat}
-            disabled={questionCount === 0}
+            disabled={messages.length === 0 || loadingAnswer}
             className="flex items-center gap-2 text-sm text-zinc-400 hover:text-white border border-zinc-800 rounded-lg px-3 py-2 disabled:opacity-40"
           >
             <Plus size={16} />
@@ -104,8 +188,21 @@ function CodebaseAI() {
         {/* Chat Content */}
         <div className="flex-1 p-6">
 
-          {messages.length === 0 ? (
-            <div className="flex flex-col items-center justify-center text-center h-full">
+          {loadingRepositories ? (
+            <div className="flex flex-col items-center justify-center min-h-[450px] text-zinc-500">
+              <Loader2 className="animate-spin mb-3" size={25} />
+              Loading repositories...
+            </div>
+          ) : repositories.length === 0 ? (
+            <div className="flex flex-col items-center justify-center min-h-[450px] text-center">
+              <FolderGit2 size={35} className="text-zinc-500 mb-4" />
+              <h2 className="text-lg font-semibold">No repositories found</h2>
+              <p className="text-sm text-zinc-500 mt-2">
+                Add a repository before using Codebase AI.
+              </p>
+            </div>
+          ) : messages.length === 0 ? (
+            <div className="flex flex-col items-center justify-center text-center min-h-[450px]">
               <div className="bg-violet-500/10 text-violet-400 p-4 rounded-2xl mb-5">
                 <Sparkles size={30} />
               </div>
@@ -119,7 +216,6 @@ function CodebaseAI() {
                 understand functions and discover how different files work together.
               </p>
 
-              {/* Suggested Questions */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-8 w-full max-w-2xl">
                 {suggestions.map((question, index) => (
                   <button
@@ -140,17 +236,60 @@ function CodebaseAI() {
           ) : (
             <div className="flex flex-col gap-5 max-w-3xl mx-auto">
               {messages.map((msg, index) => (
-                <div key={index} className="flex justify-end">
-                  <div className="bg-violet-600 text-white rounded-2xl rounded-br-sm px-5 py-3 max-w-[85%] text-sm leading-6">
-                    {msg.content}
+                <div
+                  key={index}
+                  className={`flex ${
+                    msg.role === "user" ? "justify-end" : "justify-start"
+                  }`}
+                >
+                  <div
+                    className={`rounded-2xl px-5 py-3 max-w-[90%] text-sm leading-6 ${
+                      msg.role === "user"
+                        ? "bg-violet-600 text-white rounded-br-sm"
+                        : "bg-zinc-900 border border-zinc-800 text-zinc-200 rounded-bl-sm"
+                    }`}
+                  >
+                    <div className="whitespace-pre-wrap break-words">
+                      {msg.content}
+                    </div>
+
+                    {msg.sources?.length > 0 && (
+                      <div className="mt-4 pt-3 border-t border-zinc-700">
+                        <p className="text-xs font-semibold text-violet-400 mb-2">
+                          Source Files
+                        </p>
+
+                        <div className="flex flex-wrap gap-2">
+                          {msg.sources.map((source, sourceIndex) => (
+                            <span
+                              key={`${source.path}-${sourceIndex}`}
+                              className="text-xs bg-zinc-800 text-zinc-300 px-2 py-1 rounded-md"
+                            >
+                              <FileText size={12} className="inline mr-1" />
+                              {source.path}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
               ))}
 
-              <p className="text-xs text-zinc-500 text-center mt-4">
-                Your questions are recorded in this session.
-                AI responses will be connected through Gemini.
-              </p>
+              {loadingAnswer && (
+                <div className="flex items-center gap-3 text-sm text-zinc-400">
+                  <Loader2 size={17} className="animate-spin text-violet-400" />
+                  Analyzing repository and generating answer...
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Error Message */}
+          {error && (
+            <div className="flex items-start gap-2 text-sm text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg p-3 mt-4">
+              <AlertCircle size={17} className="shrink-0 mt-0.5" />
+              {error}
             </div>
           )}
 
@@ -161,33 +300,42 @@ function CodebaseAI() {
           <div className="flex items-center gap-3 bg-zinc-900 border border-zinc-800 rounded-xl px-4">
             <input
               value={message}
-              disabled={questionCount >= 5}
+              disabled={
+                loadingAnswer ||
+                loadingRepositories ||
+                repositories.length === 0
+              }
               onChange={(e) => setMessage(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Enter") handleSend();
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  handleSend();
+                }
               }}
-              placeholder={
-                questionCount >= 5
-                  ? "Question limit reached. Start a new chat."
-                  : "Ask a question about your codebase..."
-              }
+              placeholder="Ask a question about your codebase..."
               className="flex-1 min-w-0 bg-transparent py-4 text-sm outline-none placeholder:text-zinc-600 disabled:opacity-50"
             />
 
             <button
               onClick={handleSend}
-              disabled={!message.trim() || questionCount >= 5}
+              disabled={
+                !message.trim() ||
+                loadingAnswer ||
+                !repositoryId
+              }
               className="bg-violet-600 disabled:opacity-40 text-white p-2 rounded-lg"
               title="Send question"
             >
-              <Send size={17} />
+              {loadingAnswer ? (
+                <Loader2 size={17} className="animate-spin" />
+              ) : (
+                <Send size={17} />
+              )}
             </button>
           </div>
 
           <p className="text-xs text-zinc-600 mt-3 text-center">
-            {questionCount >= 5
-              ? "You have reached your 5-question limit."
-              : `${5 - questionCount} questions remaining in this session.`}
+            Powered by Gemini · Repository-aware AI assistance
           </p>
         </div>
 

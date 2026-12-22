@@ -7,9 +7,10 @@ const {
     getDocumentation,
     getDocumentationById,
     updateDocumentation,
-    deleteDocumentation
+    deleteDocumentation,
+       generateAIDocumentation
 } = require("../controllers/documentationControllers");
-
+router.post("/:id/generate", generateAIDocumentation);
 // Create documentation
 router.post("/:id", createDocumentation);
 

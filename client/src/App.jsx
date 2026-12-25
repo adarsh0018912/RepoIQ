@@ -13,7 +13,8 @@ import {
     Menu,
     X,
     Code2,
-    RefreshCw
+    RefreshCw,
+    User
 } from "lucide-react";
 
 import Repository from "./components/repository";
@@ -26,15 +27,24 @@ import SettingsPage from "./components/settings";
 import { addRepository, getRepositories } from "./services/repositoryService";
 import { getDocuments } from "./services/documentationService";
 import { getArchitecture } from "./services/architectureService";
+import { getCurrentUser } from "./services/authService";
 
 function App() {
     const [repoUrl, setRepoUrl] = useState("");
-    const [activePage, setActivePage] = useState("Overview");
+
+    const [activePage, setActivePage] = useState(() => {
+        return window.location.pathname === "/settings"
+            ? "Settings"
+            : "Overview";
+    });
+
     const [sidebarOpen, setSidebarOpen] = useState(false);
 
     const [adding, setAdding] = useState(false);
     const [error, setError] = useState("");
     const [success, setSuccess] = useState("");
+
+    const [user, setUser] = useState(null);
 
     // Dashboard data
     const [repositories, setRepositories] = useState([]);
@@ -52,6 +62,37 @@ function App() {
         { name: "Change Intelligence", icon: GitBranch },
         { name: "Settings", icon: Settings },
     ];
+
+    // Fetch authenticated user
+    useEffect(() => {
+        async function fetchUser() {
+            try {
+                const userData = await getCurrentUser();
+                setUser(userData);
+            } catch {
+                setUser(null);
+            }
+        }
+
+        fetchUser();
+    }, []);
+
+    // Handle browser back and forward
+    useEffect(() => {
+        const handlePopState = () => {
+            setActivePage(
+                window.location.pathname === "/settings"
+                    ? "Settings"
+                    : "Overview"
+            );
+        };
+
+        window.addEventListener("popstate", handlePopState);
+
+        return () => {
+            window.removeEventListener("popstate", handlePopState);
+        };
+    }, []);
 
     // Fetch Dashboard Data
     async function fetchDashboardData() {
@@ -126,7 +167,6 @@ function App() {
             setRepoUrl("");
             setSuccess("Repository added successfully!");
 
-            // Refresh dashboard after adding a repository
             await fetchDashboardData();
 
         } catch (err) {
@@ -139,6 +179,12 @@ function App() {
     function handleNavigation(page) {
         setActivePage(page);
         setSidebarOpen(false);
+
+        const targetPath = page === "Settings" ? "/settings" : "/";
+
+        if (window.location.pathname !== targetPath) {
+            window.history.pushState({}, "", targetPath);
+        }
     }
 
     const dashboardStats = [
@@ -276,16 +322,26 @@ function App() {
                     <div className="flex items-center gap-3">
                         <div className="hidden text-right sm:block">
                             <p className="text-sm font-medium">
-                                Developer
+                                {user?.username || "Guest"}
                             </p>
                             <p className="text-xs text-gray-500">
-                                Workspace
+                                {user?.email || "Not signed in"}
                             </p>
                         </div>
 
-                        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-indigo-600 font-semibold">
-                            D
-                        </div>
+                        {user?.avatarUrl ? (
+                            <img
+                                src={user.avatarUrl}
+                                alt="Profile"
+                                className="h-10 w-10 rounded-full border border-white/10"
+                            />
+                        ) : (
+                            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-indigo-600 font-semibold">
+                                {user?.username?.charAt(0)?.toUpperCase() || (
+                                    <User size={19} />
+                                )}
+                            </div>
+                        )}
                     </div>
                 </header>
 
@@ -296,7 +352,6 @@ function App() {
                     {activePage === "Overview" && (
                         <section className="mx-auto max-w-7xl">
 
-                            {/* Welcome */}
                             <div className="mb-10">
                                 <h1 className="text-3xl font-bold md:text-4xl">
                                     Welcome to RepoIQ
@@ -372,7 +427,6 @@ function App() {
 
                             {/* Add repository */}
                             <div className="mb-10 rounded-2xl border border-white/10 bg-[#111827] p-6 md:p-8">
-
                                 <div className="mb-6">
                                     <h2 className="text-xl font-semibold">
                                         Add a Repository
@@ -500,82 +554,42 @@ function App() {
                             <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
 
                                 <div className="rounded-xl border border-white/10 bg-[#111827] p-6 transition hover:border-indigo-500/50">
-                                    <FolderGit2
-                                        size={27}
-                                        className="mb-4 text-indigo-400"
-                                    />
-
-                                    <h3 className="font-semibold">
-                                        Repository Management
-                                    </h3>
-
+                                    <FolderGit2 size={27} className="mb-4 text-indigo-400" />
+                                    <h3 className="font-semibold">Repository Management</h3>
                                     <p className="mt-2 text-sm leading-6 text-gray-400">
-                                        Connect and manage your GitHub
-                                        repositories in one place.
+                                        Connect and manage your GitHub repositories in one place.
                                     </p>
                                 </div>
 
                                 <div className="rounded-xl border border-white/10 bg-[#111827] p-6 transition hover:border-indigo-500/50">
-                                    <FileText
-                                        size={27}
-                                        className="mb-4 text-green-400"
-                                    />
-
-                                    <h3 className="font-semibold">
-                                        Documentation
-                                    </h3>
-
+                                    <FileText size={27} className="mb-4 text-green-400" />
+                                    <h3 className="font-semibold">Documentation</h3>
                                     <p className="mt-2 text-sm leading-6 text-gray-400">
-                                        Create and manage structured
-                                        technical documentation.
+                                        Create and manage structured technical documentation.
                                     </p>
                                 </div>
 
                                 <div className="rounded-xl border border-white/10 bg-[#111827] p-6 transition hover:border-indigo-500/50">
-                                    <BrainCircuit
-                                        size={27}
-                                        className="mb-4 text-purple-400"
-                                    />
-
-                                    <h3 className="font-semibold">
-                                        Codebase AI
-                                    </h3>
-
+                                    <BrainCircuit size={27} className="mb-4 text-purple-400" />
+                                    <h3 className="font-semibold">Codebase AI</h3>
                                     <p className="mt-2 text-sm leading-6 text-gray-400">
-                                        Ask questions and understand
-                                        your repository using AI.
+                                        Ask questions and understand your repository using AI.
                                     </p>
                                 </div>
 
                                 <div className="rounded-xl border border-white/10 bg-[#111827] p-6 transition hover:border-indigo-500/50">
-                                    <Network
-                                        size={27}
-                                        className="mb-4 text-cyan-400"
-                                    />
-
-                                    <h3 className="font-semibold">
-                                        Architecture Insights
-                                    </h3>
-
+                                    <Network size={27} className="mb-4 text-cyan-400" />
+                                    <h3 className="font-semibold">Architecture Insights</h3>
                                     <p className="mt-2 text-sm leading-6 text-gray-400">
-                                        Explore project structure,
-                                        dependencies, and connections.
+                                        Explore project structure, dependencies, and connections.
                                     </p>
                                 </div>
 
                                 <div className="rounded-xl border border-white/10 bg-[#111827] p-6 transition hover:border-indigo-500/50">
-                                    <GitBranch
-                                        size={27}
-                                        className="mb-4 text-orange-400"
-                                    />
-
-                                    <h3 className="font-semibold">
-                                        Change Intelligence
-                                    </h3>
-
+                                    <GitBranch size={27} className="mb-4 text-orange-400" />
+                                    <h3 className="font-semibold">Change Intelligence</h3>
                                     <p className="mt-2 text-sm leading-6 text-gray-400">
-                                        Track repository changes and
-                                        understand code evolution.
+                                        Track repository changes and understand code evolution.
                                     </p>
                                 </div>
 
@@ -594,7 +608,9 @@ function App() {
 
                     {activePage === "Change Intelligence" && <ChangeIntelligence />}
 
-                    {activePage === "Settings" && <SettingsPage />}
+                    {activePage === "Settings" && (
+                        <SettingsPage />
+                    )}
 
                 </div>
             </main>

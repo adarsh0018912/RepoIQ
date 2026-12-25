@@ -1,5 +1,5 @@
 
-const githubService = require("./githubservice");
+const githubService = require("./githubService");
 
 const getRepositoryChanges = async (repository) => {
     if (!repository) {

@@ -1,4 +1,4 @@
-
+﻿
 import { useState, useEffect } from "react";
 
 import {
@@ -21,7 +21,6 @@ import Repository from "./components/repository";
 import Documentation from "./components/documentation";
 import CodebaseAI from "./components/codebaseai";
 import Architecture from "./components/architecture";
-import ChangeIntelligence from "./components/changeintelligence";
 import SettingsPage from "./components/settings";
 
 import { addRepository, getRepositories } from "./services/repositoryService";
@@ -59,7 +58,6 @@ function App() {
         { name: "Documentation", icon: FileText },
         { name: "Codebase AI", icon: BrainCircuit },
         { name: "Architecture", icon: Network },
-        { name: "Change Intelligence", icon: GitBranch },
         { name: "Settings", icon: Settings },
     ];
 
@@ -585,14 +583,6 @@ function App() {
                                     </p>
                                 </div>
 
-                                <div className="rounded-xl border border-white/10 bg-[#111827] p-6 transition hover:border-indigo-500/50">
-                                    <GitBranch size={27} className="mb-4 text-orange-400" />
-                                    <h3 className="font-semibold">Change Intelligence</h3>
-                                    <p className="mt-2 text-sm leading-6 text-gray-400">
-                                        Track repository changes and understand code evolution.
-                                    </p>
-                                </div>
-
                             </div>
                         </section>
                     )}
@@ -605,9 +595,6 @@ function App() {
                     {activePage === "Codebase AI" && <CodebaseAI />}
 
                     {activePage === "Architecture" && <Architecture />}
-
-                    {activePage === "Change Intelligence" && <ChangeIntelligence />}
-
                     {activePage === "Settings" && (
                         <SettingsPage />
                     )}
@@ -619,3 +606,4 @@ function App() {
 }
 
 export default App;
+

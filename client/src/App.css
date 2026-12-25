@@ -1,3 +1,20 @@
+:root {
+  --accent: #df320f;
+  --accent-bg: rgb(76 125 255 / 0.14);
+  --accent-border: #ff9f43;
+  --border: #474c54;
+  --text-h: #f3f4f6;
+  --social-bg: #35393f;
+  --shadow: 0 6px 18px rgb(0 0 0 / 0.3);
+}
+
+html.light {
+  --accent: #3561e0;
+  --border: #d9dce1;
+  --text-h: #1f2125;
+  --social-bg: #ffffff;
+  --shadow: 0 6px 18px rgb(31 33 37 / 0.12);
+}
 .counter {
   font-size: 16px;
   padding: 5px 10px;

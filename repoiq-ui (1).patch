@@ -1,0 +1,844 @@
+diff --git a/client/src/App.jsx b/client/src/App.jsx
+index af5676c..ea441bf 100644
+--- a/client/src/App.jsx
++++ b/client/src/App.jsx
+@@ -23,6 +23,7 @@ import CodebaseAI from "./components/codebaseai";
+ import Architecture from "./components/architecture";
+ import ChangeIntelligence from "./components/changeintelligence";
+ import SettingsPage from "./components/settings";
++import CommandPalette from "./components/commandpalette";
+ 
+ import { addRepository, getRepositories } from "./services/repositoryService";
+ import { getDocuments } from "./services/documentationService";
+@@ -39,6 +40,7 @@ function App() {
+     });
+ 
+     const [sidebarOpen, setSidebarOpen] = useState(false);
++    const [collapsed, setCollapsed] = useState(false);
+ 
+     const [adding, setAdding] = useState(false);
+     const [error, setError] = useState("");
+@@ -219,7 +221,13 @@ function App() {
+     ];
+ 
+     return (
+-        <div className="min-h-screen bg-[#080b14] text-white">
++        <div className={`min-h-screen bg-[#250a16] text-white ${collapsed ? "rail" : ""}`}>
++            <CommandPalette
++                pages={navigation.map((item) => item.name)}
++                onNavigate={handleNavigation}
++                onToggleSidebar={() => setCollapsed((value) => !value)}
++                onRefresh={fetchDashboardData}
++            />
+ 
+             {/* Mobile overlay */}
+             {sidebarOpen && (
+@@ -231,7 +239,7 @@ function App() {
+ 
+             {/* Sidebar */}
+             <aside
+-                className={`fixed left-0 top-0 z-50 flex h-screen w-64 flex-col border-r border-white/10 bg-[#0d1220] transition-transform duration-300 lg:translate-x-0 ${
++                className={`app-sidebar fixed left-0 top-0 z-50 flex h-screen w-64 flex-col border-r border-white/10 bg-[#190711] transition-transform duration-300 lg:translate-x-0 ${
+                     sidebarOpen ? "translate-x-0" : "-translate-x-full"
+                 }`}
+             >
+@@ -241,7 +249,7 @@ function App() {
+                             <FolderGit2 size={23} />
+                         </div>
+ 
+-                        <div>
++                        <div className="rail-hide">
+                             <h1 className="text-xl font-bold tracking-wide">
+                                 RepoIQ
+                             </h1>
+@@ -260,7 +268,7 @@ function App() {
+                 </div>
+ 
+                 <nav className="flex-1 space-y-2 px-4 py-6">
+-                    <p className="mb-4 px-3 text-xs font-semibold uppercase tracking-wider text-gray-500">
++                    <p className="rail-hide mb-4 px-3 text-xs font-semibold uppercase tracking-wider text-gray-500">
+                         Workspace
+                     </p>
+ 
+@@ -271,6 +279,8 @@ function App() {
+                         return (
+                             <button
+                                 key={item.name}
++                                title={item.name}
++                                aria-current={isActive ? "page" : undefined}
+                                 onClick={() => handleNavigation(item.name)}
+                                 className={`flex w-full items-center gap-3 rounded-lg px-3 py-3 text-sm transition ${
+                                     isActive
+@@ -279,13 +289,13 @@ function App() {
+                                 }`}
+                             >
+                                 <Icon size={19} />
+-                                {item.name}
++                                <span className="rail-hide">{item.name}</span>
+                             </button>
+                         );
+                     })}
+                 </nav>
+ 
+-                <div className="border-t border-white/10 p-5">
++                <div className="rail-hide border-t border-white/10 p-5">
+                     <p className="text-xs text-gray-500">
+                         RepoIQ
+                     </p>
+@@ -296,10 +306,10 @@ function App() {
+             </aside>
+ 
+             {/* Main content */}
+-            <main className="min-h-screen lg:ml-64">
++            <main className="app-main min-h-screen lg:ml-64">
+ 
+                 {/* Top navbar */}
+-                <header className="sticky top-0 z-30 flex h-20 items-center justify-between border-b border-white/10 bg-[#080b14]/90 px-5 backdrop-blur-md md:px-8">
++                <header className="sticky top-0 z-30 flex h-20 items-center justify-between border-b border-white/10 bg-[#250a16]/90 px-5 backdrop-blur-md md:px-8">
+ 
+                     <div className="flex items-center gap-4">
+                         <button
+@@ -320,6 +330,12 @@ function App() {
+                     </div>
+ 
+                     <div className="flex items-center gap-3">
++                        <button
++                            onClick={() => window.dispatchEvent(new Event("open-palette"))}
++                            className="rounded-lg border border-white/10 px-3 py-2 text-xs text-gray-400 hover:text-white"
++                        >
++                            Search <kbd className="hidden sm:inline">Ctrl K</kbd>
++                        </button>
+                         <div className="hidden text-right sm:block">
+                             <p className="text-sm font-medium">
+                                 {user?.username || "Guest"}
+@@ -397,7 +413,7 @@ function App() {
+                                         return (
+                                             <div
+                                                 key={item.label}
+-                                                className="rounded-xl border border-white/10 bg-[#111827] p-5"
++                                                className="rounded-xl border border-white/10 bg-[#30121f] p-5"
+                                             >
+                                                 <div className="flex items-center justify-between">
+                                                     <p className="text-sm text-gray-400">
+@@ -426,7 +442,7 @@ function App() {
+                             </div>
+ 
+                             {/* Add repository */}
+-                            <div className="mb-10 rounded-2xl border border-white/10 bg-[#111827] p-6 md:p-8">
++                            <div className="mb-10 rounded-2xl border border-white/10 bg-[#30121f] p-6 md:p-8">
+                                 <div className="mb-6">
+                                     <h2 className="text-xl font-semibold">
+                                         Add a Repository
+@@ -451,7 +467,7 @@ function App() {
+                                             setSuccess("");
+                                         }}
+                                         placeholder="https://github.com/username/repository"
+-                                        className="min-w-0 flex-1 rounded-lg border border-white/10 bg-[#080b14] px-4 py-3 text-sm text-white outline-none transition placeholder:text-gray-600 focus:border-indigo-500"
++                                        className="min-w-0 flex-1 rounded-lg border border-white/10 bg-[#250a16] px-4 py-3 text-sm text-white outline-none transition placeholder:text-gray-600 focus:border-indigo-500"
+                                     />
+ 
+                                     <button
+@@ -502,7 +518,7 @@ function App() {
+                                         Loading repositories...
+                                     </p>
+                                 ) : repositories.length === 0 ? (
+-                                    <div className="rounded-xl border border-white/10 bg-[#111827] p-8 text-center">
++                                    <div className="rounded-xl border border-white/10 bg-[#30121f] p-8 text-center">
+                                         <FolderGit2
+                                             size={32}
+                                             className="mx-auto mb-3 text-gray-500"
+@@ -516,7 +532,7 @@ function App() {
+                                         {repositories.slice(0, 4).map((repo) => (
+                                             <div
+                                                 key={repo._id}
+-                                                className="rounded-xl border border-white/10 bg-[#111827] p-5"
++                                                className="rounded-xl border border-white/10 bg-[#30121f] p-5"
+                                             >
+                                                 <div className="flex items-center gap-3">
+                                                     <FolderGit2
+@@ -553,7 +569,7 @@ function App() {
+ 
+                             <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+ 
+-                                <div className="rounded-xl border border-white/10 bg-[#111827] p-6 transition hover:border-indigo-500/50">
++                                <div className="rounded-xl border border-white/10 bg-[#30121f] p-6 transition hover:border-indigo-500/50">
+                                     <FolderGit2 size={27} className="mb-4 text-indigo-400" />
+                                     <h3 className="font-semibold">Repository Management</h3>
+                                     <p className="mt-2 text-sm leading-6 text-gray-400">
+@@ -561,7 +577,7 @@ function App() {
+                                     </p>
+                                 </div>
+ 
+-                                <div className="rounded-xl border border-white/10 bg-[#111827] p-6 transition hover:border-indigo-500/50">
++                                <div className="rounded-xl border border-white/10 bg-[#30121f] p-6 transition hover:border-indigo-500/50">
+                                     <FileText size={27} className="mb-4 text-green-400" />
+                                     <h3 className="font-semibold">Documentation</h3>
+                                     <p className="mt-2 text-sm leading-6 text-gray-400">
+@@ -569,7 +585,7 @@ function App() {
+                                     </p>
+                                 </div>
+ 
+-                                <div className="rounded-xl border border-white/10 bg-[#111827] p-6 transition hover:border-indigo-500/50">
++                                <div className="rounded-xl border border-white/10 bg-[#30121f] p-6 transition hover:border-indigo-500/50">
+                                     <BrainCircuit size={27} className="mb-4 text-purple-400" />
+                                     <h3 className="font-semibold">Codebase AI</h3>
+                                     <p className="mt-2 text-sm leading-6 text-gray-400">
+@@ -577,7 +593,7 @@ function App() {
+                                     </p>
+                                 </div>
+ 
+-                                <div className="rounded-xl border border-white/10 bg-[#111827] p-6 transition hover:border-indigo-500/50">
++                                <div className="rounded-xl border border-white/10 bg-[#30121f] p-6 transition hover:border-indigo-500/50">
+                                     <Network size={27} className="mb-4 text-cyan-400" />
+                                     <h3 className="font-semibold">Architecture Insights</h3>
+                                     <p className="mt-2 text-sm leading-6 text-gray-400">
+@@ -585,7 +601,7 @@ function App() {
+                                     </p>
+                                 </div>
+ 
+-                                <div className="rounded-xl border border-white/10 bg-[#111827] p-6 transition hover:border-indigo-500/50">
++                                <div className="rounded-xl border border-white/10 bg-[#30121f] p-6 transition hover:border-indigo-500/50">
+                                     <GitBranch size={27} className="mb-4 text-orange-400" />
+                                     <h3 className="font-semibold">Change Intelligence</h3>
+                                     <p className="mt-2 text-sm leading-6 text-gray-400">
+diff --git a/client/src/components/architecture.jsx b/client/src/components/architecture.jsx
+index 7768d88..497e8fa 100644
+--- a/client/src/components/architecture.jsx
++++ b/client/src/components/architecture.jsx
+@@ -26,7 +26,7 @@ import { getArchitecture } from "../services/architectureService";
+ // File Node Component
+ const FileNode = ({ data }) => {
+   return (
+-    <div className="min-w-[280px] rounded-xl border border-zinc-700 bg-[#18181b] p-5 shadow-lg">
++    <div className="min-w-[280px] rounded-xl border border-zinc-700 bg-[#30121f] p-5 shadow-lg">
+       <Handle type="target" position={Position.Left} />
+ 
+       <div className="flex items-center gap-3">
+@@ -202,10 +202,10 @@ function Architecture() {
+       label: edge.label || "",
+       markerEnd: {
+         type: MarkerType.ArrowClosed,
+-        color: "#8b5cf6",
++        color: "#9865f5",
+       },
+       style: {
+-        stroke: "#8b5cf6",
++        stroke: "#9865f5",
+         strokeWidth: 1.8,
+       },
+       labelStyle: {
+@@ -255,7 +255,7 @@ function Architecture() {
+   ];
+ 
+   return (
+-    <div className="min-h-screen bg-[#09090b] p-5 text-zinc-100 md:p-8">
++    <div className="min-h-screen bg-[#1c0913] p-5 text-zinc-100 md:p-8">
+ 
+       {/* Header */}
+       <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+@@ -272,7 +272,7 @@ function Architecture() {
+         <select
+           value={selectedRepo}
+           onChange={(e) => setSelectedRepo(e.target.value)}
+-          className="rounded-lg border border-zinc-800 bg-[#111113] px-4 py-3 text-sm outline-none"
++          className="rounded-lg border border-zinc-800 bg-[#30121f] px-4 py-3 text-sm outline-none"
+         >
+           <option value="">
+             Select Repository
+@@ -294,7 +294,7 @@ function Architecture() {
+           return (
+             <div
+               key={item.label}
+-              className="rounded-xl border border-zinc-800 bg-[#111113] p-5"
++              className="rounded-xl border border-zinc-800 bg-[#30121f] p-5"
+             >
+               <div className="flex items-center justify-between">
+                 <p className="text-sm text-zinc-500">
+@@ -313,7 +313,7 @@ function Architecture() {
+       </div>
+ 
+       {/* Architecture Graph */}
+-      <div className="mb-8 rounded-2xl border border-zinc-800 bg-[#111113] p-5 md:p-6">
++      <div className="mb-8 rounded-2xl border border-zinc-800 bg-[#30121f] p-5 md:p-6">
+         <div className="mb-5 flex items-center justify-between">
+           <div>
+             <h2 className="font-semibold">
+@@ -328,7 +328,7 @@ function Architecture() {
+           <Network size={20} className="text-violet-400" />
+         </div>
+ 
+-        <div className="h-[800px] overflow-hidden rounded-xl border border-zinc-800 bg-[#09090b]">
++        <div className="h-[800px] overflow-hidden rounded-xl border border-zinc-800 bg-[#1c0913]">
+           {loading ? (
+             <div className="flex h-full items-center justify-center gap-3 text-sm text-zinc-400">
+               <RefreshCw size={18} className="animate-spin" />
+@@ -357,18 +357,18 @@ function Architecture() {
+               maxZoom={2.5}
+               proOptions={{ hideAttribution: true }}
+             >
+-              <Background color="#27272a" gap={25} />
++              <Background color="#472233" gap={25} />
+ 
+               <Controls />
+ 
+               <MiniMap
+-                nodeColor="#8b5cf6"
++                nodeColor="#9865f5"
+                 maskColor="rgba(9, 9, 11, 0.7)"
+                 style={{
+-                  backgroundColor: "#18181b",
++                  backgroundColor: "#30121f",
+                   width: 160,
+                   height: 110,
+-                  border: "1px solid #3f3f46",
++                  border: "1px solid #5c3045",
+                   borderRadius: "8px",
+                 }}
+               />
+@@ -381,7 +381,7 @@ function Architecture() {
+       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+ 
+         {/* Language Overview */}
+-        <div className="rounded-2xl border border-zinc-800 bg-[#111113] p-6">
++        <div className="rounded-2xl border border-zinc-800 bg-[#30121f] p-6">
+           <h2 className="mb-5 font-semibold">
+             Language Overview
+           </h2>
+@@ -431,7 +431,7 @@ function Architecture() {
+         </div>
+ 
+         {/* External Dependencies */}
+-        <div className="rounded-2xl border border-zinc-800 bg-[#111113] p-6">
++        <div className="rounded-2xl border border-zinc-800 bg-[#30121f] p-6">
+           <h2 className="mb-5 font-semibold">
+             External Dependencies
+           </h2>
+diff --git a/client/src/components/changeintelligence.jsx b/client/src/components/changeintelligence.jsx
+index 49d5b9a..1376d36 100644
+--- a/client/src/components/changeintelligence.jsx
++++ b/client/src/components/changeintelligence.jsx
+@@ -63,7 +63,7 @@ function ChangeIntelligence() {
+   ];
+ 
+   return (
+-    <div className="min-h-screen bg-[#09090b] text-zinc-100 p-5 md:p-8">
++    <div className="min-h-screen bg-[#1c0913] text-zinc-100 p-5 md:p-8">
+ 
+       {/* Header */}
+       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
+@@ -74,7 +74,7 @@ function ChangeIntelligence() {
+           </p>
+         </div>
+ 
+-        <select className="bg-[#111113] border border-zinc-800 rounded-lg px-4 py-3 text-sm outline-none">
++        <select className="bg-[#30121f] border border-zinc-800 rounded-lg px-4 py-3 text-sm outline-none">
+           <option>AI-Code-Reviewer</option>
+           <option>Ecommerce-Platform</option>
+           <option>Task-Management-App</option>
+@@ -88,7 +88,7 @@ function ChangeIntelligence() {
+           const Icon = item.icon;
+ 
+           return (
+-            <div key={item.label} className="bg-[#111113] border border-zinc-800 rounded-xl p-5">
++            <div key={item.label} className="bg-[#30121f] border border-zinc-800 rounded-xl p-5">
+               <div className="flex items-center justify-between">
+                 <p className="text-sm text-zinc-500">{item.label}</p>
+                 <Icon size={19} className="text-violet-400" />
+@@ -100,7 +100,7 @@ function ChangeIntelligence() {
+       </div>
+ 
+       {/* Documentation Health */}
+-      <div className="bg-[#111113] border border-zinc-800 rounded-2xl p-6 mb-8">
++      <div className="bg-[#30121f] border border-zinc-800 rounded-2xl p-6 mb-8">
+         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+           <div>
+             <h2 className="font-semibold">Documentation Health</h2>
+@@ -124,7 +124,7 @@ function ChangeIntelligence() {
+       </div>
+ 
+       {/* Recent Changes */}
+-      <div className="bg-[#111113] border border-zinc-800 rounded-2xl p-6">
++      <div className="bg-[#30121f] border border-zinc-800 rounded-2xl p-6">
+         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
+           <div>
+             <h2 className="font-semibold">Recent Code Changes</h2>
+diff --git a/client/src/components/codebaseai.jsx b/client/src/components/codebaseai.jsx
+index 64a964d..1cdacd1 100644
+--- a/client/src/components/codebaseai.jsx
++++ b/client/src/components/codebaseai.jsx
+@@ -123,7 +123,7 @@ function CodebaseAI() {
+   };
+ 
+   return (
+-    <div className="min-h-screen bg-[#09090b] text-zinc-100 p-5 md:p-8">
++    <div className="min-h-screen bg-[#1c0913] text-zinc-100 p-5 md:p-8">
+ 
+       {/* Header */}
+       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
+@@ -138,7 +138,7 @@ function CodebaseAI() {
+           value={repositoryId}
+           onChange={handleRepositoryChange}
+           disabled={loadingRepositories || repositories.length === 0}
+-          className="bg-[#111113] border border-zinc-800 rounded-lg px-4 py-3 text-sm outline-none"
++          className="bg-[#30121f] border border-zinc-800 rounded-lg px-4 py-3 text-sm outline-none"
+         >
+           {loadingRepositories ? (
+             <option value="">Loading repositories...</option>
+@@ -155,7 +155,7 @@ function CodebaseAI() {
+       </div>
+ 
+       {/* Chat Workspace */}
+-      <div className="border border-zinc-800 bg-[#111113] rounded-2xl flex flex-col min-h-[600px]">
++      <div className="border border-zinc-800 bg-[#30121f] rounded-2xl flex flex-col min-h-[600px]">
+ 
+         {/* Chat Header */}
+         <div className="flex items-center justify-between gap-3 p-5 border-b border-zinc-800">
+diff --git a/client/src/components/commandpalette.jsx b/client/src/components/commandpalette.jsx
+new file mode 100644
+index 0000000..cf7b44e
+--- /dev/null
++++ b/client/src/components/commandpalette.jsx
+@@ -0,0 +1,89 @@
++import { useEffect, useRef, useState } from "react";
++
++function CommandPalette({ pages, onNavigate, onToggleSidebar, onRefresh }) {
++    const dialog = useRef(null);
++    const [query, setQuery] = useState("");
++    const [index, setIndex] = useState(0);
++
++    const commands = [
++        ...pages.map((page) => ({ label: `Go to ${page}`, run: () => onNavigate(page) })),
++        { label: "Collapse or expand sidebar (desktop)", run: onToggleSidebar },
++        { label: "Refresh overview data", run: onRefresh }
++    ];
++    const matches = commands.filter((command) =>
++        command.label.toLowerCase().includes(query.trim().toLowerCase())
++    );
++
++    useEffect(() => {
++        function open() {
++            if (dialog.current.open) return;
++            setQuery("");
++            setIndex(0);
++            dialog.current.showModal();
++        }
++        function onKey(event) {
++            if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
++                event.preventDefault();
++                if (dialog.current.open) dialog.current.close();
++                else open();
++            }
++        }
++        window.addEventListener("keydown", onKey);
++        window.addEventListener("open-palette", open);
++        return () => {
++            window.removeEventListener("keydown", onKey);
++            window.removeEventListener("open-palette", open);
++        };
++    }, []);
++
++    function run(command) {
++        if (!command) return;
++        dialog.current.close();
++        command.run();
++    }
++
++    function handleKeyDown(event) {
++        if (event.key === "Enter") run(matches[index]);
++        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
++            event.preventDefault();
++            const step = event.key === "ArrowDown" ? 1 : -1;
++            setIndex((index + step + matches.length) % (matches.length || 1));
++        }
++    }
++
++    return (
++        <dialog
++            ref={dialog}
++            aria-label="Command palette"
++            onClick={(event) => event.target === dialog.current && dialog.current.close()}
++            className="mx-auto mt-24 w-[min(32rem,92vw)] rounded-xl border border-white/10 bg-[#190711] p-0 text-white shadow-2xl backdrop:bg-black/60"
++        >
++            <input
++                autoFocus
++                value={query}
++                onChange={(event) => {
++                    setQuery(event.target.value);
++                    setIndex(0);
++                }}
++                onKeyDown={handleKeyDown}
++                placeholder="Search pages and actions"
++                className="w-full border-b border-white/10 bg-transparent px-4 py-4 text-sm outline-none"
++            />
++            <div className="max-h-80 overflow-y-auto p-2">
++                {matches.map((command, i) => (
++                    <button
++                        key={command.label}
++                        onClick={() => run(command)}
++                        onMouseEnter={() => setIndex(i)}
++                        className={`block w-full rounded-md px-3 py-2 text-left text-sm ${i === index ? "bg-indigo-600" : ""}`}
++                    >
++                        {command.label}
++                    </button>
++                ))}
++                {matches.length === 0 && <p className="px-3 py-2 text-sm text-gray-400">No matching commands</p>}
++            </div>
++        </dialog>
++    );
++}
++
++export default CommandPalette;
+diff --git a/client/src/components/documentation.jsx b/client/src/components/documentation.jsx
+index 6cafd4b..2a30b1e 100644
+--- a/client/src/components/documentation.jsx
++++ b/client/src/components/documentation.jsx
+@@ -316,7 +316,7 @@ function Documentation() {
+     );
+ 
+     return (
+-        <div className="min-h-screen bg-[#09090b] text-zinc-100 p-5 md:p-8">
++        <div className="min-h-screen bg-[#1c0913] text-zinc-100 p-5 md:p-8">
+ 
+             {/* Header */}
+             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8">
+@@ -372,7 +372,7 @@ function Documentation() {
+             )}
+ 
+             {/* Repository selection */}
+-            <div className="border border-zinc-800 bg-[#111113] rounded-xl p-5 mb-6">
++            <div className="border border-zinc-800 bg-[#30121f] rounded-xl p-5 mb-6">
+ 
+                 <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+ 
+@@ -387,7 +387,7 @@ function Documentation() {
+                             setSelectedRepository(event.target.value);
+                             setActiveDocument(null);
+                         }}
+-                        className="flex-1 bg-[#09090b] border border-zinc-800 rounded-lg px-4 py-3 text-sm outline-none focus:border-violet-500"
++                        className="flex-1 bg-[#1c0913] border border-zinc-800 rounded-lg px-4 py-3 text-sm outline-none focus:border-violet-500"
+                     >
+                         <option value="">Select a repository</option>
+ 
+@@ -404,7 +404,7 @@ function Documentation() {
+             {/* Statistics */}
+             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-8">
+ 
+-                <div className="border border-zinc-800 bg-[#111113] rounded-xl p-5">
++                <div className="border border-zinc-800 bg-[#30121f] rounded-xl p-5">
+                     <div className="flex items-center justify-between">
+                         <p className="text-sm text-zinc-500">Total Documents</p>
+                         <FileText size={19} className="text-violet-400" />
+@@ -419,7 +419,7 @@ function Documentation() {
+                     </p>
+                 </div>
+ 
+-                <div className="border border-zinc-800 bg-[#111113] rounded-xl p-5">
++                <div className="border border-zinc-800 bg-[#30121f] rounded-xl p-5">
+                     <div className="flex items-center justify-between">
+                         <p className="text-sm text-zinc-500">README</p>
+                         <CheckCircle2 size={19} className="text-emerald-400" />
+@@ -434,7 +434,7 @@ function Documentation() {
+                     </p>
+                 </div>
+ 
+-                <div className="border border-zinc-800 bg-[#111113] rounded-xl p-5">
++                <div className="border border-zinc-800 bg-[#30121f] rounded-xl p-5">
+                     <div className="flex items-center justify-between">
+                         <p className="text-sm text-zinc-500">Other Documents</p>
+                         <Pencil size={19} className="text-amber-400" />
+@@ -449,7 +449,7 @@ function Documentation() {
+                     </p>
+                 </div>
+ 
+-                <div className="border border-zinc-800 bg-[#111113] rounded-xl p-5">
++                <div className="border border-zinc-800 bg-[#30121f] rounded-xl p-5">
+                     <div className="flex items-center justify-between">
+                         <p className="text-sm text-zinc-500">Last Updated</p>
+                         <Clock3 size={19} className="text-blue-400" />
+@@ -473,7 +473,7 @@ function Documentation() {
+ 
+             {/* Document editor */}
+             {showEditor && (
+-                <div className="border border-violet-500/30 bg-[#111113] rounded-xl p-5 md:p-6 mb-6">
++                <div className="border border-violet-500/30 bg-[#30121f] rounded-xl p-5 md:p-6 mb-6">
+ 
+                     <div className="flex items-center justify-between mb-5">
+ 
+@@ -503,7 +503,7 @@ function Documentation() {
+                                 ...formData,
+                                 title: event.target.value
+                             })}
+-                            className="w-full bg-[#09090b] border border-zinc-800 rounded-lg px-4 py-3 text-sm outline-none focus:border-violet-500"
++                            className="w-full bg-[#1c0913] border border-zinc-800 rounded-lg px-4 py-3 text-sm outline-none focus:border-violet-500"
+                         />
+ 
+                         <select
+@@ -512,7 +512,7 @@ function Documentation() {
+                                 ...formData,
+                                 type: event.target.value
+                             })}
+-                            className="w-full bg-[#09090b] border border-zinc-800 rounded-lg px-4 py-3 text-sm outline-none focus:border-violet-500"
++                            className="w-full bg-[#1c0913] border border-zinc-800 rounded-lg px-4 py-3 text-sm outline-none focus:border-violet-500"
+                         >
+                             {categories.slice(1).map((category) => (
+                                 <option key={category} value={category}>
+@@ -530,7 +530,7 @@ function Documentation() {
+                                 ...formData,
+                                 content: event.target.value
+                             })}
+-                            className="w-full bg-[#09090b] border border-zinc-800 rounded-lg px-4 py-3 text-sm font-mono outline-none focus:border-violet-500"
++                            className="w-full bg-[#1c0913] border border-zinc-800 rounded-lg px-4 py-3 text-sm font-mono outline-none focus:border-violet-500"
+                         />
+ 
+                         <div className="flex justify-end gap-3">
+@@ -559,7 +559,7 @@ function Documentation() {
+ 
+             {/* Workspace */}
+             {!loading && !repositories.length ? (
+-                <div className="border border-zinc-800 bg-[#111113] rounded-xl p-10 text-center">
++                <div className="border border-zinc-800 bg-[#30121f] rounded-xl p-10 text-center">
+                     <FolderGit2 size={35} className="mx-auto text-zinc-500 mb-4" />
+ 
+                     <h2 className="font-semibold">
+@@ -571,14 +571,14 @@ function Documentation() {
+                     </p>
+                 </div>
+             ) : loading ? (
+-                <div className="border border-zinc-800 bg-[#111113] rounded-xl p-10 text-center text-zinc-400">
++                <div className="border border-zinc-800 bg-[#30121f] rounded-xl p-10 text-center text-zinc-400">
+                     Loading documentation...
+                 </div>
+             ) : (
+                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+ 
+                     {/* Left Panel */}
+-                    <div className="lg:col-span-4 border border-zinc-800 bg-[#111113] rounded-xl p-5">
++                    <div className="lg:col-span-4 border border-zinc-800 bg-[#30121f] rounded-xl p-5">
+ 
+                         <h2 className="font-semibold text-sm mb-4">
+                             Document Explorer
+@@ -596,7 +596,7 @@ function Documentation() {
+                                 value={search}
+                                 onChange={(event) => setSearch(event.target.value)}
+                                 placeholder="Search documents..."
+-                                className="w-full bg-[#09090b] border border-zinc-800 rounded-lg pl-9 pr-3 py-2.5 text-sm outline-none focus:border-violet-500"
++                                className="w-full bg-[#1c0913] border border-zinc-800 rounded-lg pl-9 pr-3 py-2.5 text-sm outline-none focus:border-violet-500"
+                             />
+ 
+                         </div>
+@@ -672,7 +672,7 @@ function Documentation() {
+                     </div>
+ 
+                     {/* Right Panel */}
+-                    <div className="lg:col-span-8 border border-zinc-800 bg-[#111113] rounded-xl p-5 md:p-6">
++                    <div className="lg:col-span-8 border border-zinc-800 bg-[#30121f] rounded-xl p-5 md:p-6">
+ 
+                         {activeDocument ? (
+                             <>
+@@ -778,7 +778,7 @@ function Documentation() {
+             {/* AI generation overlay */}
+             {generating && (
+                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-5">
+-                    <div className="w-full max-w-sm rounded-2xl border border-violet-500/30 bg-[#111113] p-8 text-center">
++                    <div className="w-full max-w-sm rounded-2xl border border-violet-500/30 bg-[#30121f] p-8 text-center">
+ 
+                         <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-violet-500/10">
+                             <Sparkles
+diff --git a/client/src/components/repository.jsx b/client/src/components/repository.jsx
+index 114f9c4..a382b79 100644
+--- a/client/src/components/repository.jsx
++++ b/client/src/components/repository.jsx
+@@ -160,7 +160,7 @@ function Repository() {
+   }
+ 
+   return (
+-    <div className="min-h-screen bg-[#09090b] text-zinc-100 p-5 md:p-8">
++    <div className="min-h-screen bg-[#1c0913] text-zinc-100 p-5 md:p-8">
+ 
+       {/* Header */}
+       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8">
+@@ -214,7 +214,7 @@ function Repository() {
+       </div>
+ 
+       {/* Add Repository */}
+-      <div className="border border-zinc-800 bg-[#111113] rounded-xl p-5 md:p-6 mb-8">
++      <div className="border border-zinc-800 bg-[#30121f] rounded-xl p-5 md:p-6 mb-8">
+ 
+         <div className="flex items-center gap-3 mb-2">
+           <div className="p-2 rounded-lg bg-violet-500/10 text-violet-400">
+@@ -249,7 +249,7 @@ function Repository() {
+                 setError("");
+               }}
+               placeholder="https://github.com/username/repository"
+-              className="w-full bg-[#09090b] border border-zinc-800 rounded-lg pl-10 pr-4 py-3 text-sm outline-none focus:border-violet-500 transition"
++              className="w-full bg-[#1c0913] border border-zinc-800 rounded-lg pl-10 pr-4 py-3 text-sm outline-none focus:border-violet-500 transition"
+             />
+           </div>
+ 
+@@ -305,7 +305,7 @@ function Repository() {
+             value={search}
+             onChange={(event) => setSearch(event.target.value)}
+             placeholder="Search repositories..."
+-            className="w-full bg-[#111113] border border-zinc-800 rounded-lg pl-10 pr-4 py-2.5 text-sm outline-none focus:border-violet-500"
++            className="w-full bg-[#30121f] border border-zinc-800 rounded-lg pl-10 pr-4 py-2.5 text-sm outline-none focus:border-violet-500"
+           />
+         </div>
+ 
+@@ -320,7 +320,7 @@ function Repository() {
+             className={`px-4 py-2 rounded-lg text-xs font-medium border transition ${
+               activeFilter === filter
+                 ? "bg-violet-500/10 border-violet-500/40 text-violet-300"
+-                : "bg-[#111113] border-zinc-800 text-zinc-400 hover:border-zinc-600"
++                : "bg-[#30121f] border-zinc-800 text-zinc-400 hover:border-zinc-600"
+             }`}
+           >
+             {filter}
+@@ -355,7 +355,7 @@ function Repository() {
+           {filteredRepositories.map((repo) => (
+             <div
+               key={repo._id || repo.id}
+-              className="border border-zinc-800 bg-[#111113] rounded-xl p-5 hover:border-zinc-700 transition"
++              className="border border-zinc-800 bg-[#30121f] rounded-xl p-5 hover:border-zinc-700 transition"
+             >
+ 
+               <div className="flex items-start justify-between gap-3">
+@@ -453,7 +453,7 @@ function Repository() {
+ 
+ function StatCard({ title, value, icon, color }) {
+   return (
+-    <div className="border border-zinc-800 bg-[#111113] rounded-xl p-5">
++    <div className="border border-zinc-800 bg-[#30121f] rounded-xl p-5">
+       <div className="flex items-center justify-between">
+         <p className="text-sm text-zinc-500">{title}</p>
+         <span className={color}>{icon}</span>
+diff --git a/client/src/components/settings.jsx b/client/src/components/settings.jsx
+index 243d7b6..e01bfd9 100644
+--- a/client/src/components/settings.jsx
++++ b/client/src/components/settings.jsx
+@@ -115,7 +115,7 @@ function Settings() {
+                     <div className="md:col-span-2 space-y-6">
+ 
+                         {/* Profile */}
+-                        <section className="bg-[#111827] border border-gray-800 rounded-2xl p-6">
++                        <section className="bg-[#30121f] border border-gray-800 rounded-2xl p-6">
+                             <div className="flex items-center gap-3 mb-6">
+                                 <User className="w-5 h-5 text-blue-400" />
+                                 <h2 className="text-lg font-semibold">
+@@ -188,7 +188,7 @@ function Settings() {
+                         </section>
+ 
+                         {/* GitHub Integration */}
+-                        <section className="bg-[#111827] border border-gray-800 rounded-2xl p-6">
++                        <section className="bg-[#30121f] border border-gray-800 rounded-2xl p-6">
+ 
+                             <div className="flex items-center gap-3 mb-5">
+                                 <GitBranch className="w-5 h-5 text-white" />
+@@ -248,7 +248,7 @@ function Settings() {
+                     <div className="space-y-6">
+ 
+                         {/* Security */}
+-                        <section className="bg-[#111827] border border-gray-800 rounded-2xl p-6">
++                        <section className="bg-[#30121f] border border-gray-800 rounded-2xl p-6">
+ 
+                             <div className="flex items-center gap-3 mb-5">
+                                 <ShieldCheck className="w-5 h-5 text-green-400" />
+@@ -283,7 +283,7 @@ function Settings() {
+                         </section>
+ 
+                         {/* Account Session */}
+-                        <section className="bg-[#111827] border border-gray-800 rounded-2xl p-6">
++                        <section className="bg-[#30121f] border border-gray-800 rounded-2xl p-6">
+ 
+                             <h2 className="text-lg font-semibold mb-3">
+                                 Account Session
+diff --git a/client/src/index.css b/client/src/index.css
+index 6cfcc70..1c1259c 100644
+--- a/client/src/index.css
++++ b/client/src/index.css
+@@ -1,6 +1,37 @@
+ 
+ @import "tailwindcss";
+ 
++@theme {
++  --color-zinc-100: #f5f5f7;
++  --color-zinc-200: #e9e6ec;
++  --color-zinc-300: #d3ced6;
++  --color-zinc-400: #a6a1aa;
++  --color-zinc-500: #a0929f;
++  --color-zinc-600: #8a7685;
++  --color-zinc-700: #5c3045;
++  --color-zinc-800: #472233;
++  --color-zinc-900: #30121f;
++  --color-zinc-950: #1c0913;
++  --color-gray-100: #f5f5f7;
++  --color-gray-200: #e9e6ec;
++  --color-gray-300: #d3ced6;
++  --color-gray-400: #a6a1aa;
++  --color-gray-500: #a0929f;
++  --color-gray-600: #8a7685;
++  --color-gray-700: #5c3045;
++  --color-gray-800: #472233;
++  --color-gray-900: #30121f;
++  --color-gray-950: #1c0913;
++  --color-indigo-400: #6aa8ff;
++  --color-indigo-500: #368bff;
++  --color-indigo-600: #1f6fe0;
++  --color-violet-400: #b08af8;
++  --color-violet-500: #9865f5;
++  --color-violet-600: #7b47de;
++  --color-red-400: #ff5364;
++}
++
++
+ * {
+   box-sizing: border-box;
+ }
+@@ -11,7 +42,7 @@ body {
+   min-height: 100vh;
+   background: #080b14;
+   color: #f4f4f5;
+-  font-family: Arial, sans-serif;
++  font-family: Inter, ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+ }
+ 
+ button,
+@@ -30,15 +61,15 @@ html.light body {
+ }
+ 
+ /* Main application backgrounds */
+-html.light [class*="bg-[#080b14]"] {
++html.light [class*="bg-[#250a16]"] {
+   background-color: #f4f6fb !important;
+ }
+ 
+-html.light [class*="bg-[#0d1220]"] {
++html.light [class*="bg-[#190711]"] {
+   background-color: #ffffff !important;
+ }
+ 
+-html.light [class*="bg-[#111827]"] {
++html.light [class*="bg-[#30121f]"] {
+   background-color: #ffffff !important;
+ }
+ 
+@@ -107,3 +138,20 @@ html.light .text-red-400,
+ html.light .text-yellow-400 {
+   color: inherit;
+ }
++
++/* Interaction */
++:focus-visible { outline: 2px solid #368bff; outline-offset: 2px; }
++button:disabled { cursor: not-allowed; }
++button, a { transition: background-color .15s, border-color .15s, color .15s; }
++pre, code, kbd { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; }
++.app-sidebar [aria-current="page"] { background: #30121f; box-shadow: inset 3px 0 #ff5364; }
++
++/* Collapsed sidebar (desktop only) */
++@media (min-width: 64rem) {
++  .rail .app-sidebar { width: 4.5rem; }
++  .rail .app-sidebar > div:first-child, .rail .app-sidebar nav { padding-inline: .75rem; }
++  .rail .app-sidebar nav button { justify-content: center; }
++  .rail .app-main { margin-left: 4.5rem; }
++  .rail .rail-hide { display: none; }
++}
++@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

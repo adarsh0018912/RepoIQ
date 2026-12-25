@@ -1,56 +1,68 @@
 # RepoIQ 🚀
-### AI-Powered Repository Documentation & Codebase Intelligence Platform
+### AI-Powered Repository Intelligence Platform
 
-RepoIQ is an intelligent developer tool designed to understand GitHub repositories, analyze source code, manage technical documentation, and provide deeper insights into software architecture.
+**Understand your codebase. Generate documentation. Explore architecture. Ask questions with AI.**
 
-The goal of RepoIQ is to simplify codebase understanding and reduce the time developers spend exploring unfamiliar projects.
+RepoIQ is an AI-powered developer platform designed to simplify codebase understanding. It helps developers explore GitHub repositories, analyze project architecture, generate technical documentation, and interact with their codebases using AI.
+
+By combining GitHub integration, automated code analysis, MongoDB, and Google's Gemini API, RepoIQ brings essential repository intelligence tools into one centralized workspace.
+
+<p align="center">
+  <a href="https://repo-iq-sigma.vercel.app"><strong>🌐 Live Demo</strong></a>
+  &nbsp; | &nbsp;
+  <a href="https://github.com/adarsh0018912/RepoIQ"><strong>📦 GitHub Repository</strong></a>
+</p>
 
 ---
 
-## 🎯 Project Vision
+## ✨ Features
 
-Understanding a large or unfamiliar codebase can be time-consuming, especially when documentation is incomplete or outdated.
-
-RepoIQ aims to solve this problem by combining GitHub integration, automated code analysis, documentation management, and AI-powered codebase intelligence into a single platform.
-
----
-
-## ✨ Key Features
-
-### 1. GitHub Repository Integration
-- Connect repositories using GitHub repository URLs.
-- Fetch repository details and metadata.
-- Retrieve branches and recent commits.
+### 📁 1. GitHub Repository Management
+- Connect and manage GitHub repositories using repository URLs.
+- Fetch repository metadata and information.
 - Explore repository file structures.
-- Fetch individual source file contents.
+- Retrieve source code and repository information through GitHub API integration.
+- Manage repositories from a centralized dashboard.
 
-### 2. Code Analysis Engine
-- Detect programming languages based on file extensions.
-- Identify source files while excluding unnecessary directories.
-- Extract functions, classes, and imports.
-- Analyze repository code structure.
-- Generate structured code analysis data.
+### 📝 2. AI-Powered Documentation Generator
+- Generate technical documentation using Google Gemini.
+- Create documentation for individual repositories.
+- Save AI-generated documentation to MongoDB.
+- View, update, and delete existing documentation.
 
-### 3. Documentation Management
-- Create and manage technical documentation.
-- Support multiple documentation types:
-  - README
-  - API Reference
-  - Setup Guide
-  - Module Documentation
-- Retrieve, update, and delete documentation.
+**Supported documentation types:**
+- README
+- API Reference
+- Setup Guide
+- Module Documentation
 
-### 4. Architecture Intelligence
-- Analyze code dependencies and relationships.
-- Prepare structured data for architecture visualization.
-- Help developers understand project organization.
+### 🤖 3. Codebase AI
+- Ask natural-language questions about your repositories.
+- Receive AI-generated answers using repository context.
+- Maintain conversational context across recent questions.
+- Understand code functionality and implementation details.
+- Explore unfamiliar codebases more efficiently.
 
-### 5. AI-Powered Codebase Intelligence (Planned)
-- Generate documentation using an LLM.
-- Ask predefined questions about a codebase.
-- Understand project architecture and important code flows.
-- Retrieve relevant code context using RAG.
-- Provide answers grounded in repository source code.
+### 🏗️ 4. Architecture Intelligence
+- Analyze repository architecture and project structure.
+- Identify source files and dependencies.
+- Extract relationships between code components.
+- Generate structured architecture analysis data.
+- Understand how different parts of a project connect.
+
+### 🔐 5. Authentication & GitHub Integration
+- Email and password authentication.
+- JWT-based authentication.
+- GitHub OAuth login.
+- GitHub profile integration.
+- User profile management.
+
+### 📊 6. Developer Dashboard
+- Centralized repository overview.
+- Repository and documentation management.
+- Dedicated Codebase AI and Architecture workspaces.
+- Responsive dark-themed interface.
+- Integrated application settings.
 
 ---
 
@@ -58,18 +70,21 @@ RepoIQ aims to solve this problem by combining GitHub integration, automated cod
 
 | Category | Technologies |
 |---|---|
-| Frontend | React, Vite |
+| Frontend | React.js, Vite, JavaScript |
 | Styling | Tailwind CSS |
+| Icons | Lucide React |
 | Backend | Node.js, Express.js |
-| Database | MongoDB, Mongoose (planned) |
-| GitHub Integration | GitHub REST API |
-| AI / LLM | Google Gemini (planned) |
-| Retrieval | RAG, Embeddings, Vector Search (planned) |
+| Database | MongoDB, Mongoose |
+| AI / LLM | Google Gemini API |
+| Repository Integration | GitHub REST API |
+| Authentication | JWT, GitHub OAuth |
+| API Architecture | REST APIs |
+| Deployment | Vercel |
 | Version Control | Git, GitHub |
 
 ---
 
-## 📁 Project Structure
+## 🏗️ Project Structure
 
 ```text
 RepoIQ/
@@ -77,15 +92,24 @@ RepoIQ/
 ├── client/
 │   ├── src/
 │   │   ├── components/
+│   │   │   ├── repository.jsx
+│   │   │   ├── documentation.jsx
+│   │   │   ├── codebaseai.jsx
+│   │   │   ├── architecture.jsx
+│   │   │   └── settings.jsx
+│   │   │
+│   │   ├── services/
 │   │   ├── App.jsx
-│   │   └── main.jsx
+│   │   ├── main.jsx
+│   │   └── index.css
+│   │
 │   └── package.json
 │
 ├── server/
 │   ├── config/
 │   ├── controllers/
 │   ├── models/
-│   ├── middleware/
+│   ├── Middlewares/
 │   ├── routers/
 │   ├── services/
 │   ├── utils/
@@ -101,9 +125,13 @@ RepoIQ/
 ## ⚙️ Installation & Setup
 
 ### Prerequisites
+
 - Node.js
 - npm
 - Git
+- MongoDB
+- Google Gemini API key
+- GitHub OAuth credentials
 
 ### 1. Clone the Repository
 
@@ -112,7 +140,41 @@ git clone https://github.com/adarsh0018912/RepoIQ.git
 cd RepoIQ
 ```
 
-### 2. Setup Frontend
+### 2. Backend Setup
+
+```bash
+cd server
+npm install
+```
+
+Create a `.env` file inside the `server` directory:
+
+```env
+PORT=5000
+MONGODB_URI=your_mongodb_connection_string
+JWT_SECRET=your_jwt_secret
+GEMINI_API_KEY=your_gemini_api_key
+
+GITHUB_CLIENT_ID=your_github_client_id
+GITHUB_CLIENT_SECRET=your_github_client_secret
+GITHUB_CALLBACK_URL=http://localhost:5000/api/auth/github/callback
+
+CLIENT_URL=http://localhost:5173
+```
+
+Start the backend:
+
+```bash
+npm run dev
+```
+
+Backend runs at:
+
+`http://localhost:5000`
+
+### 3. Frontend Setup
+
+Open another terminal:
 
 ```bash
 cd client
@@ -120,88 +182,53 @@ npm install
 npm run dev
 ```
 
-### 3. Setup Backend
+Frontend runs at:
 
-Open another terminal:
+`http://localhost:5173`
 
-```bash
-cd server
-npm install
-npm run dev
-```
-
-The backend currently runs on:
-
-```text
-http://localhost:5000
-```
+**Security:** Never commit `.env` files, API keys, database credentials, or OAuth secrets to GitHub.
 
 ---
 
-## 🔌 Backend API Overview
+## 🔌 API Overview
+
+| Module | Base Endpoint | Description |
+|---|---|---|
+| Authentication | `/api/auth` | Registration, login, GitHub OAuth and user authentication |
+| Repositories | `/api/repositories` | Repository management and GitHub integration |
+| Documentation | `/api/documentation` | Documentation management and AI generation |
+| Architecture | `/api/architecture` | Repository architecture analysis |
+| Codebase AI | `/api/ai` | AI-powered codebase question answering |
 
 ### Repository Management
 
 | Method | Endpoint | Description |
 |---|---|---|
 | POST | `/api/repositories` | Add a repository |
-| GET | `/api/repositories` | Get all repositories |
+| GET | `/api/repositories` | Retrieve repositories |
 | GET | `/api/repositories/:id` | Get repository details |
 | DELETE | `/api/repositories/:id` | Delete a repository |
-
-### GitHub Integration
-
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | `/api/repositories/:id/branches` | Get branches |
-| GET | `/api/repositories/:id/commits` | Get recent commits |
-| GET | `/api/repositories/:id/files` | Get repository file tree |
-| GET | `/api/repositories/:id/file` | Get individual file content |
-
-### Code Analysis
-
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | `/api/repositories/:id/analysis` | Analyze repository source code |
 
 ### Documentation Management
 
 | Method | Endpoint | Description |
 |---|---|---|
 | POST | `/api/documentation/:id` | Create documentation |
-| GET | `/api/documentation/:id` | Get all documentation |
-| GET | `/api/documentation/:id/:docId` | Get a specific document |
+| GET | `/api/documentation/:id` | Retrieve repository documentation |
+| GET | `/api/documentation/:id/:docId` | Retrieve a specific document |
 | PUT | `/api/documentation/:id/:docId` | Update documentation |
 | DELETE | `/api/documentation/:id/:docId` | Delete documentation |
+| POST | `/api/documentation/:id/generate` | Generate documentation using AI |
 
 ---
 
-## 🚧 Development Status
+## 🌐 Links
 
-RepoIQ is under active development.
-
-- [x] Frontend dashboard and core pages
-- [x] Repository management backend
-- [x] GitHub API integration
-- [x] Basic code analysis engine
-- [x] Documentation CRUD service and controllers
-- [ ] Complete documentation API testing
-- [ ] Architecture analysis engine
-- [ ] MongoDB integration
-- [ ] Gemini API integration
-- [ ] Code chunking and embeddings
-- [ ] RAG-based codebase question answering
-- [ ] Frontend and backend integration
-
----
-
-## 🔮 Future Goals
-
-- Intelligent documentation generation.
-- Context-aware codebase question answering.
-- Architecture and dependency visualization.
-- More accurate code structure extraction.
-- Scalable repository analysis.
+| Resource | Link |
+|---|---|
+| Live Application | https://repo-iq-sigma.vercel.app |
+| GitHub Repository | https://github.com/adarsh0018912/RepoIQ |
+| Developer Profile | https://github.com/adarsh0018912 |
 
 ---
 
@@ -209,10 +236,14 @@ RepoIQ is under active development.
 
 **Adarsh Kumar Singh**
 
-GitHub: [@adarsh0018912](https://github.com/adarsh0018912)
+[GitHub Profile](https://github.com/adarsh0018912)
 
 ---
 
-⭐ If you find RepoIQ interesting, consider giving the repository a star!
+<p align="center">
+  ⭐ If you find RepoIQ useful, consider giving the repository a star!
+</p>
 
-**RepoIQ — Understand Your Codebase. Smarter.**
+<p align="center">
+  **RepoIQ — Understand Your Codebase. Smarter. 🚀**
+</p>
